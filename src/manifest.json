@@ -1,0 +1,31 @@
+{
+  "name": "$APP_NAME",
+  "short_name": "$SHORT_APP_NAME",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#007bff",
+  "icons": [
+    {
+      "src": "logo.svg",
+      "sizes": "any"
+    },
+    {
+      "src": "logo.png",
+      "sizes": "192x192"
+    }
+  ],
+  "share_target": {
+    "action": "./upload",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [{
+        "name": "media",
+        "accept": [
+          "image/*"
+        ]
+      }]
+    }
+  }
+}

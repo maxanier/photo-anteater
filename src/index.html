@@ -1,13 +1,24 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Parcel Vanilla App</title>
-    <link rel="stylesheet" href="style.css">
-  </head>
-  <body>
-    <h1>Parcel Vanilla App</h1>
-    <p>Edit <code>src/index.html</code> to get started!</p>
-  </body>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <title>$APP_NAME</title>
+</head>
+<body>
+<div class="container">
+  <button id="uploadButton" aria-label="Upload Images">
+    <div class="icon">
+      <image src="logo.svg" width="200" height="200"></image>
+
+    </div>
+    <span id="buttonText">Upload Images</span>
+  </button>
+  <input type="file" id="fileInput" multiple accept="image/*" style="display: none;" />
+  <p id="message"></p>
+</div>
+<script type="module" src="app.js"></script>
+</body>
 </html>
