@@ -1,20 +1,8 @@
+import {upload_files} from "./util";
+
 document.getElementById('uploadButton').addEventListener('click', () => {
     document.getElementById('fileInput').click();
 });
-
-function upload_files(files) {
-    const formData = new FormData();
-    for (let i = 0; i < files.length; i++) {
-        formData.append("images[]", files[i]);
-    }
-
-    return fetch('upload.php', {
-        method: 'POST',
-        body: formData
-    });
-
-
-}
 
 document.getElementById('fileInput').addEventListener('change', async (event) => {
     const files = event.target.files;
@@ -48,6 +36,17 @@ document.getElementById('fileInput').addEventListener('change', async (event) =>
         messageElement.textContent = `Error: ${error.message}`;
         buttonTextElement.textContent = "Upload Images"; // Reset to original text
         buttonTextElement.style.color = "white"; // Reset text color
+    }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('upload_complete') === 'true') {
+        const btn = document.getElementById('message');
+        if (btn) {
+            btn.textContent = "Erfolg. Bitte App schließen.";
+            btn.style.color = "green";
+        }
     }
 });
 

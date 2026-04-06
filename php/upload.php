@@ -23,8 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Move the uploaded file to the temporary directory
             if (move_uploaded_file($tmpName, $targetFilePath)) {
                 // Upload to Nextcloud server
-                $nextcloudUrl = '{BASE_URL}' . $fileName;
-                $auth_token = '{AUTH_TOKEN}';
+                $nextcloudUrl = '{BASE_URL}/{SHARE_TOKEN}/' .$fileName;
 
                 // Initialize cURL
                 $ch = curl_init();
@@ -32,7 +31,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 curl_setopt($ch, CURLOPT_UPLOAD, 1);
                 curl_setopt($ch, CURLOPT_INFILE, fopen($targetFilePath, 'r'));
                 curl_setopt($ch, CURLOPT_INFILESIZE, filesize($targetFilePath));
-                curl_setopt($ch, CURLOPT_USERPWD, $auth_token);
                 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true); // To retrieve response
 
                 // Execute cURL request

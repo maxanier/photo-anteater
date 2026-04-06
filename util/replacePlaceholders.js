@@ -6,7 +6,7 @@ const path = require('path');
 
 // Server side config ------------------------------------------------------------
 const placeholdersPHP = {
-    '{AUTH_TOKEN}': process.env.AUTH_TOKEN,
+    '{SHARE_TOKEN}': process.env.SHARE_TOKEN,
     '{BASE_URL}': process.env.BASE_URL,
 };
 

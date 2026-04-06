@@ -1,3 +1,5 @@
+import {upload_files} from "./util";
+
 self.addEventListener('install', (event) => {
     console.log('Service Worker: Installed');
 });
@@ -8,12 +10,17 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
     console.log('Service Worker: Fetching');
-    if (event.request.method === 'POST' && event.request.url.pathname === 'upload') {
+    const url = new URL(event.request.url);
+    console.log(url.pathname)
+    if (event.request.method === 'POST' && (url.pathname === '/upload_share' || url.pathname.endsWith("/upload_share"))) {
+        console.log("Starting upload from share")
         event.respondWith((async () => {
             const formData = await event.request.formData();
             const mediaFiles = formData.getAll('media');
             await upload_files(mediaFiles)
-            return Response.redirect("", 303);
+            const redirectUrl = new URL('index.html', self.location); // base is the service worker scope
+            redirectUrl.searchParams.set('upload_complete', 'true');
+            return Response.redirect(redirectUrl.toString(), 303);
         })());
     }
     else{

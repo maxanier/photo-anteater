@@ -11,11 +11,11 @@
     "staticPath": "php"
   },
   "devDependencies": {
-    "@parcel/packager-raw-url": "^2.16.3",
-    "@parcel/transformer-webmanifest": "^2.16.3",
-    "@plasmohq/parcel-transformer-inject-env": "^0.2.9",
+    "@parcel/packager-raw-url": "^2.16.4",
+    "@parcel/transformer-webmanifest": "^2.16.4",
+    "@plasmohq/parcel-transformer-inject-env": "^0.2.12",
     "dotenv": "^17.2.3",
-    "parcel": "^2.16.3",
+    "parcel": "^2.16.4",
     "replace-loader": "^0.2.0"
   }
 }
