@@ -7,11 +7,11 @@
   "theme_color": "#007bff",
   "icons": [
     {
-      "src": "logo.svg",
+      "src": "static/logo.svg",
       "sizes": "any"
     },
     {
-      "src": "logo.png",
+      "src": "static/logo.png",
       "sizes": "192x192"
     }
   ],
