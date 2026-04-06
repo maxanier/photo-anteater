@@ -1,4 +1,4 @@
-import {upload_files} from "./util";
+import {uploadFilesSequential} from "./util";
 
 self.addEventListener('install', (event) => {
     console.log('Service Worker: Installed');
@@ -17,7 +17,10 @@ self.addEventListener('fetch', (event) => {
         event.respondWith((async () => {
             const formData = await event.request.formData();
             const mediaFiles = formData.getAll('media');
-            await upload_files(mediaFiles)
+            let results = await uploadFilesSequential(mediaFiles);
+            const successCount = results.filter(r => r.success).length;
+            const failCount = results.length - successCount;
+
             const redirectUrl = new URL('index.html', self.location); // base is the service worker scope
             redirectUrl.searchParams.set('upload_complete', 'true');
             return Response.redirect(redirectUrl.toString(), 303);
