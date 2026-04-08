@@ -9,10 +9,10 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-    console.log('Service Worker: Fetching');
     const url = new URL(event.request.url);
-    console.log(url.pathname)
-    if (event.request.method === 'POST' && (url.pathname === '/upload_share' || url.pathname.endsWith("/upload_share"))) {
+    console.log('Service Worker: Fetching '+ url.pathname);
+
+    if (event.request.method === 'POST' && (url.pathname === '/upload_share' || url.pathname.endsWith("/upload_share"))) { //TODO check what pathname is actually passed here and remove one check
         console.log("Starting upload from share")
         event.respondWith((async () => {
             const formData = await event.request.formData();

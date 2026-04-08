@@ -1,9 +1,11 @@
 import {uploadFilesSequential} from "./util";
 
+// Clicking upload button opens file input
 document.getElementById('uploadButton').addEventListener('click', () => {
     document.getElementById('fileInput').click();
 });
 
+// Once files have been selected they are uploaded
 document.getElementById('fileInput').addEventListener('change', async (event) => {
     const files = event.target.files;
     const messageElement = document.getElementById('message');
@@ -18,17 +20,19 @@ document.getElementById('fileInput').addEventListener('change', async (event) =>
     // Change button text to "Uploading..."
     buttonTextElement.textContent = "Uploading...";
 
-    function setBtn(text) {
+    function setStatusText(text) {
         if (buttonTextElement) buttonTextElement.textContent = text;
     }
 
     function addWarning(text){
         if(messageElement) messageElement.textContent=messageElement.textContent+"\n"+text;
     }
+
+    // Upload files one by one
     await uploadFilesSequential(files, {
         onFileStart: (i, file) => {
             console.log('Start', i, file.name)
-            setBtn(`Uploading ${i + 1} from ${files.length} photos`);
+            setStatusText(`Uploading ${i + 1} from ${files.length} photos`);
         },
         onFileProgress: (i, file, percent) => {
             // update per-file progress bar
@@ -47,14 +51,17 @@ document.getElementById('fileInput').addEventListener('change', async (event) =>
             const successCount = results.filter(r => r.success).length;
             const failCount = results.length - successCount;
             if (failCount === 0) {
-                setBtn(`Successfully uploaded ${successCount} files`);
+                setStatusText(`Successfully uploaded ${successCount} files`);
             } else {
-                setBtn(`Failed to upload ${failCount} files`);
+                setStatusText(`Failed to upload ${failCount} files`);
             }
         }
     });
 });
 
+
+//----------------------------------------------------------------------------
+// If the page is opened by a share intent / service worker upload -> show success message
 document.addEventListener('DOMContentLoaded', () => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('upload_complete') === 'true') {
@@ -66,7 +73,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
-
+//----------------------------------------------------------------------------
+// Service worker registration and more
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
         navigator.serviceWorker.register(new URL('service-worker.js', import.meta.url),{type: 'module'})
@@ -76,5 +84,9 @@ if ('serviceWorker' in navigator) {
             .catch((error) => {
                 console.error('Service Worker registration failed:', error);
             });
+    });
+
+    window.addEventListener('appinstalled', () => {
+        console.log('PWA was installed');
     });
 }
