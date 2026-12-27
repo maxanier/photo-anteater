@@ -1,6 +1,124 @@
 // upload.js
 
 const MAX_SIZE = 20 * 1024 * 1024; // 20MB
+const SHARE_DB_NAME = 'photo-anteater';
+const SHARE_DB_VERSION = 1;
+const SHARE_STORE_NAME = 'sharedUploads';
+const SHARE_QUEUE_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
+
+function openShareDatabase() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open(SHARE_DB_NAME, SHARE_DB_VERSION);
+
+        request.onupgradeneeded = () => {
+            const db = request.result;
+            if (!db.objectStoreNames.contains(SHARE_STORE_NAME)) {
+                db.createObjectStore(SHARE_STORE_NAME, {keyPath: 'id'});
+            }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error('Could not open local upload storage'));
+    });
+}
+
+function runShareTransaction(mode, operation) {
+    return openShareDatabase().then(db => new Promise((resolve, reject) => {
+        const transaction = db.transaction(SHARE_STORE_NAME, mode);
+        const store = transaction.objectStore(SHARE_STORE_NAME);
+        let result;
+        let operationError;
+
+        transaction.oncomplete = () => {
+            db.close();
+            resolve(result);
+        };
+        transaction.onerror = () => {
+            db.close();
+            reject(operationError || transaction.error || new Error('Local upload storage failed'));
+        };
+        transaction.onabort = () => {
+            db.close();
+            reject(operationError || transaction.error || new Error('Local upload storage was interrupted'));
+        };
+
+        try {
+            result = operation(store, transaction, value => { result = value; });
+        } catch (error) {
+            operationError = error;
+            transaction.abort();
+        }
+    }));
+}
+
+function makeShareUploadId() {
+    if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+export function storeSharedFiles(files) {
+    const id = makeShareUploadId();
+    const now = Date.now();
+    const entries = Array.from(files, file => ({
+        blob: file,
+        name: file.name || 'shared-image',
+        type: file.type || 'application/octet-stream',
+        lastModified: file.lastModified || now,
+        size: file.size
+    }));
+
+    if (entries.length === 0) return Promise.reject(new Error('No shared images were received'));
+
+    return runShareTransaction('readwrite', (store, transaction) => {
+        const cursorRequest = store.openCursor();
+        cursorRequest.onsuccess = () => {
+            const cursor = cursorRequest.result;
+            if (!cursor) {
+                store.put({id, createdAt: now, files: entries, results: entries.map(() => null)});
+                return;
+            }
+            if (now - cursor.value.createdAt > SHARE_QUEUE_MAX_AGE) cursor.delete();
+            cursor.continue();
+        };
+        cursorRequest.onerror = () => transaction.abort();
+        return id;
+    });
+}
+
+export function getSharedUpload(id) {
+    return runShareTransaction('readonly', (store, _transaction, setResult) => {
+        const request = store.get(id);
+        request.onsuccess = () => setResult(request.result || null);
+        return null;
+    });
+}
+
+export function setSharedFileResult(id, index, result) {
+    return runShareTransaction('readwrite', (store, transaction) => {
+        const request = store.get(id);
+        request.onsuccess = () => {
+            const record = request.result;
+            if (!record || index < 0 || index >= record.files.length) {
+                transaction.abort();
+                return;
+            }
+            record.results[index] = result;
+            store.put(record);
+        };
+        request.onerror = () => transaction.abort();
+    });
+}
+
+export function deleteSharedUpload(id) {
+    return runShareTransaction('readwrite', store => store.delete(id));
+}
+
+export function makeFileFromSharedEntry(entry) {
+    return new File([entry.blob], entry.name, {
+        type: entry.type,
+        lastModified: entry.lastModified
+    });
+}
 
 // Upload a single file, reporting progress via onProgress callback (0..100).
 // Returns a Promise that resolves with the fetch/XHR result or rejects on error.
@@ -57,8 +175,9 @@ export async function uploadFilesSequential(files, options = {}) {
         const file = files[i];
         if (typeof options.onFileStart === 'function') options.onFileStart(i, file);
 
+        let res;
         try {
-            const res = await uploadFile(file, {
+            res = await uploadFile(file, {
                 url: options.url || 'upload.php',
                 onProgress: (percent, loaded, total) => {
                     // per-file progress
@@ -74,18 +193,19 @@ export async function uploadFilesSequential(files, options = {}) {
                 }
             });
 
-            // after success, increment uploadedBytes by file.size
-            uploadedBytes += file.size;
-
-            if (typeof options.onFileComplete === 'function') options.onFileComplete(i, file, res);
-            results.push({ file, success: true, response: res });
         } catch (err) {
-            if (typeof options.onFileError === 'function') options.onFileError(i, file, err);
+            if (typeof options.onFileError === 'function') await options.onFileError(i, file, err);
             results.push({ file, success: false, error: err });
             // Decide: continue with next file or abort on first error. We'll continue.
+            continue;
         }
+
+        // Persist a successful result before moving on, so a page reload won't re-upload it.
+        uploadedBytes += file.size;
+        if (typeof options.onFileComplete === 'function') await options.onFileComplete(i, file, res);
+        results.push({ file, success: true, response: res });
     }
 
-    if (typeof options.onAllComplete === 'function') options.onAllComplete(results);
+    if (typeof options.onAllComplete === 'function') await options.onAllComplete(results);
     return results;
 }

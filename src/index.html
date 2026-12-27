@@ -21,7 +21,12 @@
     <span id="buttonText">Upload Images</span>
   </button>
   <input type="file" id="fileInput" multiple accept="image/*" style="display: none;" />
-  <p id="message"></p>
+  <progress id="uploadProgress" max="100" value="0" aria-label="Upload progress" hidden></progress>
+  <p id="message" role="status" aria-live="polite"></p>
+  <div id="shareActions" hidden>
+    <button id="retryShareButton" type="button">Retry failed uploads</button>
+    <button id="discardShareButton" type="button">Discard remaining photos</button>
+  </div>
 </div>
 <script type="module" src="app.js"></script>
 </body>
