@@ -95,7 +95,8 @@ body {
   cursor: pointer;
 }
 
-#shareActions button:last-child {
+#shareActions #discardShareButton,
+#shareActions #clearSharedFilesButton {
   background: #555;
 }
 

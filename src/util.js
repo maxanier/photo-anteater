@@ -93,6 +93,20 @@ export function getSharedUpload(id) {
     });
 }
 
+export function cleanupExpiredSharedUploads() {
+    const cutoff = Date.now() - SHARE_QUEUE_MAX_AGE;
+    return runShareTransaction('readwrite', (store, transaction) => {
+        const request = store.openCursor();
+        request.onsuccess = () => {
+            const cursor = request.result;
+            if (!cursor) return;
+            if (cursor.value.createdAt < cutoff) cursor.delete();
+            cursor.continue();
+        };
+        request.onerror = () => transaction.abort();
+    });
+}
+
 export function setSharedFileResult(id, index, result) {
     return runShareTransaction('readwrite', (store, transaction) => {
         const request = store.get(id);
