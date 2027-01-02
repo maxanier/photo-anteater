@@ -9,7 +9,7 @@
   "theme_color": "#007bff",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "lang": "de",
+  "lang": "$APP_LANGUAGE",
   "icons": [
     {
       "src": "static/logo.svg",

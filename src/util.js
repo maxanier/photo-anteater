@@ -1,4 +1,5 @@
 // upload.js
+import {t} from './i18n';
 
 const MAX_SIZE = 20 * 1024 * 1024; // 20MB
 const SHARE_DB_NAME = 'photo-anteater';
@@ -17,7 +18,7 @@ function openShareDatabase() {
             }
         };
         request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error || new Error('Could not open local upload storage'));
+        request.onerror = () => reject(request.error || new Error(t('error.localStorageOpen')));
     });
 }
 
@@ -34,11 +35,11 @@ function runShareTransaction(mode, operation) {
         };
         transaction.onerror = () => {
             db.close();
-            reject(operationError || transaction.error || new Error('Local upload storage failed'));
+            reject(operationError || transaction.error || new Error(t('error.localStorageFailed')));
         };
         transaction.onabort = () => {
             db.close();
-            reject(operationError || transaction.error || new Error('Local upload storage was interrupted'));
+            reject(operationError || transaction.error || new Error(t('error.localStorageInterrupted')));
         };
 
         try {
@@ -67,7 +68,7 @@ export function storeSharedFiles(files) {
         size: file.size
     }));
 
-    if (entries.length === 0) return Promise.reject(new Error('No shared images were received'));
+    if (entries.length === 0) return Promise.reject(new Error(t('error.noSharedImages')));
 
     return runShareTransaction('readwrite', (store, transaction) => {
         const cursorRequest = store.openCursor();
@@ -140,7 +141,10 @@ export function uploadFile(file, { url = 'upload.php', onProgress } = {}) {
     return new Promise((resolve, reject) => {
         // Warn for large files but continue (or you can reject to skip)
         if (file.size > MAX_SIZE) {
-            const err = new Error(`File "${file.name}" is larger than 20MB (${Math.round(file.size/1024/1024)} MB)`);
+            const err = new Error(t('error.fileTooLarge', {
+                file: file.name,
+                size: Math.round(file.size / 1024 / 1024)
+            }));
             reject(err)
             return
         }
@@ -158,14 +162,14 @@ export function uploadFile(file, { url = 'upload.php', onProgress } = {}) {
             if (xhr.status >= 200 && xhr.status < 300) {
                 resolve(xhr);
             } else {
-                const err = new Error(`Upload failed: ${xhr.status}`);
+                const err = new Error(t('error.uploadFailed', {status: xhr.status}));
                 err.xhr = xhr;
                 reject(err);
             }
         };
 
-        xhr.onerror = () => reject(new Error('Network error during upload'));
-        xhr.onabort = () => reject(new Error('Upload aborted'));
+        xhr.onerror = () => reject(new Error(t('error.network')));
+        xhr.onabort = () => reject(new Error(t('error.uploadAborted')));
 
         const fd = new FormData();
         fd.append('images[]', file, file.name);

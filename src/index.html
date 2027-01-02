@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="$APP_LANGUAGE">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -13,21 +13,21 @@
 </head>
 <body>
 <div class="container">
-  <button id="uploadButton" aria-label="Upload Images">
+  <button id="uploadButton" data-i18n-aria-label="upload.button" aria-label="Upload Images">
     <div class="icon">
       <image src="static/logo.svg" width="200" height="200"></image>
 
     </div>
-    <span id="buttonText">Upload Images</span>
+    <span id="buttonText" data-i18n="upload.button">Upload Images</span>
   </button>
   <input type="file" id="fileInput" multiple accept="image/*" style="display: none;" />
-  <progress id="uploadProgress" max="100" value="0" aria-label="Upload progress" hidden></progress>
+  <progress id="uploadProgress" max="100" value="0" data-i18n-aria-label="progress.label" aria-label="Upload progress" hidden></progress>
   <p id="message" role="status" aria-live="polite"></p>
   <div id="shareActions" hidden>
-    <button id="retryShareButton" type="button">Retry failed uploads</button>
-    <button id="discardShareButton" type="button">Discard remaining photos</button>
-    <button id="shareToAppButton" type="button" hidden>Share images to another app</button>
-    <button id="clearSharedFilesButton" type="button" hidden>Clear local copies</button>
+    <button id="retryShareButton" type="button" data-i18n="upload.retry">Retry failed uploads</button>
+    <button id="discardShareButton" type="button" data-i18n="upload.discard">Discard remaining photos</button>
+    <button id="shareToAppButton" type="button" data-i18n="upload.shareToApp" hidden>Share images to another app</button>
+    <button id="closeAppButton" type="button" data-i18n="upload.close" hidden>Close</button>
   </div>
 </div>
 <script type="module" src="app.js"></script>

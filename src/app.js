@@ -6,6 +6,9 @@ import {
     setSharedFileResult,
     uploadFilesSequential
 } from './util';
+import {applyTranslations, t} from './i18n';
+
+applyTranslations();
 
 const uploadButton = document.getElementById('uploadButton');
 const fileInput = document.getElementById('fileInput');
@@ -16,7 +19,7 @@ const shareActionsElement = document.getElementById('shareActions');
 const retryShareButton = document.getElementById('retryShareButton');
 const discardShareButton = document.getElementById('discardShareButton');
 const shareToAppButton = document.getElementById('shareToAppButton');
-const clearSharedFilesButton = document.getElementById('clearSharedFilesButton');
+const closeAppButton = document.getElementById('closeAppButton');
 
 let activeShareUploadId = null;
 let shareableFiles = [];
@@ -38,7 +41,7 @@ function hideShareActions() {
     retryShareButton.hidden = true;
     discardShareButton.hidden = true;
     shareToAppButton.hidden = true;
-    clearSharedFilesButton.hidden = true;
+    closeAppButton.hidden = true;
 }
 
 function showRetryActions() {
@@ -46,7 +49,7 @@ function showRetryActions() {
     retryShareButton.hidden = false;
     discardShareButton.hidden = false;
     shareToAppButton.hidden = true;
-    clearSharedFilesButton.hidden = true;
+    closeAppButton.hidden = true;
 }
 
 function canShareFiles(files) {
@@ -67,13 +70,16 @@ function showShareReady(id, record) {
     retryShareButton.hidden = true;
     discardShareButton.hidden = true;
     shareToAppButton.hidden = !fileSharingSupported;
-    clearSharedFilesButton.hidden = false;
-    buttonTextElement.textContent = 'Upload Images';
+    closeAppButton.hidden = false;
+    buttonTextElement.textContent = t('upload.button');
     showUploadProgress(100);
-    setMessage(`Successfully uploaded ${shareableFiles.length} photos. Share them to another app or clear local copies below.`, 'green');
+    setMessage(t('upload.sharedSuccess', {
+        count: shareableFiles.length,
+        photos: t(shareableFiles.length === 1 ? 'common.photo' : 'common.photos')
+    }), 'green');
 
     if (!fileSharingSupported) {
-        setMessage('Upload successful. This browser does not support sharing these files to another app. Clear local copies when finished.', '#555');
+        setMessage(t('upload.sharedSuccessUnsupported'), '#555');
     }
 }
 
@@ -94,15 +100,15 @@ async function uploadFiles(files, {shareUploadId = null, fileIndices = []} = {})
     try {
         const results = await uploadFilesSequential(files, {
             onFileStart: (index, file) => {
-                buttonTextElement.textContent = `Uploading ${index + 1} of ${totalFiles} photos`;
-                setMessage(`Uploading ${file.name}…`);
+                buttonTextElement.textContent = t('upload.fileProgress', {current: index + 1, total: totalFiles});
+                setMessage(t('upload.fileStatus', {file: file.name}));
             },
             onFileProgress: (index, file, percent) => {
                 console.log(`File ${index} ${file.name}: ${percent}%`);
             },
             onOverallProgress: percent => {
                 showUploadProgress(percent);
-                setMessage(`Uploading photos: ${percent}%`);
+                setMessage(t('upload.progress', {percent}));
             },
             onFileComplete: async (index, file, xhr) => {
                 console.log('Uploaded', file.name, xhr.status);
@@ -133,29 +139,34 @@ async function uploadFiles(files, {shareUploadId = null, fileIndices = []} = {})
             if (record && failedCount === 0) {
                 showShareReady(shareUploadId, record);
             } else if (record) {
-                buttonTextElement.textContent = 'Upload Images';
-                setMessage(`Uploaded ${completedCount} of ${record.files.length} photos. ${failedCount} failed.`, '#a15c00');
+                buttonTextElement.textContent = t('upload.button');
+                setMessage(t('upload.partial', {
+                    completed: completedCount,
+                    total: record.files.length,
+                    failed: failedCount
+                }), '#a15c00');
                 if (warnings.length) setMessage(`${messageElement.textContent}\n${warnings.join('\n')}`, '#a15c00');
                 showRetryActions();
             } else {
-                buttonTextElement.textContent = 'Upload Images';
-                setMessage('The shared upload could not be found. Please share the images again.', 'red');
+                buttonTextElement.textContent = t('upload.button');
+                setMessage(t('upload.missingShare'), 'red');
             }
         } else {
-            buttonTextElement.textContent = 'Upload Images';
+            buttonTextElement.textContent = t('upload.button');
             if (failCount === 0) {
                 showUploadProgress(100);
-                setMessage(`Successfully uploaded ${successCount} photos.`, 'green');
+                setMessage(t(successCount === 1 ? 'upload.successSingle' : 'upload.successMultiple', {count: successCount}), 'green');
             } else {
-                setMessage(`Failed to upload ${failCount} photos.\n${warnings.join('\n')}`, 'red');
+                const failureMessage = t(failCount === 1 ? 'upload.failedSingle' : 'upload.failedMultiple', {count: failCount});
+                setMessage(`${failureMessage}\n${warnings.join('\n')}`, 'red');
             }
         }
 
         return results;
     } catch (error) {
         console.error('Upload flow failed:', error);
-        buttonTextElement.textContent = 'Upload Images';
-        setMessage(`Upload could not finish: ${error.message || error}`, 'red');
+        buttonTextElement.textContent = t('upload.button');
+        setMessage(t('upload.couldNotFinish', {error: error.message || error}), 'red');
         if (shareUploadId) showRetryActions();
         return [];
     } finally {
@@ -166,16 +177,16 @@ async function uploadFiles(files, {shareUploadId = null, fileIndices = []} = {})
 async function processSharedUpload(id) {
     activeShareUploadId = id;
     hideShareActions();
-    buttonTextElement.textContent = 'Preparing shared photos…';
-    setMessage('Preparing shared photos…');
+    buttonTextElement.textContent = t('upload.preparing');
+    setMessage(t('upload.preparing'));
 
     try {
         const record = await getSharedUpload(id);
         if (!record) {
             clearShareQuery();
             activeShareUploadId = null;
-            buttonTextElement.textContent = 'Upload Images';
-            setMessage('The shared photos were not found on this device. Please share them again.', 'red');
+            buttonTextElement.textContent = t('upload.button');
+            setMessage(t('upload.notFoundOnDevice'), 'red');
             return;
         }
 
@@ -195,8 +206,8 @@ async function processSharedUpload(id) {
         });
     } catch (error) {
         console.error('Could not load shared photos:', error);
-        buttonTextElement.textContent = 'Upload Images';
-        setMessage(`Could not load the shared photos: ${error.message || error}`, 'red');
+        buttonTextElement.textContent = t('upload.button');
+        setMessage(t('upload.couldNotLoad', {error: error.message || error}), 'red');
         showRetryActions();
     }
 }
@@ -210,7 +221,7 @@ fileInput.addEventListener('change', async event => {
     fileInput.value = '';
 
     if (files.length === 0) {
-        setMessage('Please select at least one image.');
+        setMessage(t('upload.selectImage'));
         return;
     }
 
@@ -229,14 +240,14 @@ discardShareButton.addEventListener('click', async () => {
     activeShareUploadId = null;
     shareableFiles = [];
     hideShareActions();
-    buttonTextElement.textContent = 'Upload Images';
-    setMessage('Remaining local copies were discarded. Successfully uploaded photos remain in Nextcloud.');
+    buttonTextElement.textContent = t('upload.button');
+    setMessage(t('upload.discarded'));
 });
 
 // Web Share requires a user gesture, so invoke it directly from this button's click handler.
 shareToAppButton.addEventListener('click', () => {
     if (!shareableFiles.length || !canShareFiles(shareableFiles)) {
-        setMessage('This browser cannot share these image files to another app.', 'red');
+        setMessage(t('upload.cannotShare'), 'red');
         return;
     }
 
@@ -246,27 +257,41 @@ shareToAppButton.addEventListener('click', () => {
             title: 'Photos'
         });
         sharePromise.then(() => {
-            setMessage('Shared with another app. Local copies remain until you clear them.', 'green');
+            setMessage(t('upload.sharedWithApp'), 'green');
         }).catch(error => {
             if (error.name === 'AbortError') {
-                setMessage('Sharing was cancelled. The uploaded photos are still available to share.', '#555');
+                setMessage(t('upload.shareCancelled'), '#555');
             } else {
-                setMessage(`Could not share the photos: ${error.message || error}`, 'red');
+                setMessage(t('upload.couldNotShare', {error: error.message || error}), 'red');
             }
         });
     } catch (error) {
-        setMessage(`Could not share the photos: ${error.message || error}`, 'red');
+        setMessage(t('upload.couldNotShare', {error: error.message || error}), 'red');
     }
 });
 
-clearSharedFilesButton.addEventListener('click', async () => {
+closeAppButton.addEventListener('click', async () => {
     const id = activeShareUploadId || new URLSearchParams(window.location.search).get('share_upload_id');
-    if (id) await deleteSharedUpload(id);
+    try {
+        if (id) await deleteSharedUpload(id);
+    } catch (error) {
+        setMessage(t('upload.clearFailed', {error: error.message || error}), 'red');
+        return;
+    }
+
     clearShareQuery();
     activeShareUploadId = null;
     shareableFiles = [];
     hideShareActions();
-    setMessage('Local copies cleared. The uploaded photos remain in Nextcloud.', 'green');
+    setMessage(t('upload.localCopiesCleared'), 'green');
+    try {
+        window.close();
+    } catch (_error) {
+        // Closing an installed PWA may be blocked by the browser.
+    }
+    window.setTimeout(() => {
+        if (!window.closed) setMessage(t('upload.closeUnavailable'), '#555');
+    }, 150);
 });
 
 // A share-target POST is queued by the service worker before this page is opened.
@@ -281,10 +306,10 @@ cleanupExpiredSharedUploads().catch(error => {
         processSharedUpload(shareUploadId);
     } else if (shareError === 'no_images') {
         clearShareQuery();
-        setMessage('No images were received from the share action.', 'red');
+        setMessage(t('upload.noImagesReceived'), 'red');
     } else if (shareError) {
         clearShareQuery();
-        setMessage('The shared images could not be saved on this device. Check available storage and try again.', 'red');
+        setMessage(t('upload.shareStorageFailed'), 'red');
     }
 });
 
